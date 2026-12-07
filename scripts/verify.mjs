@@ -1,0 +1,115 @@
+// Exercices de comportement : véritables signals et injection Angular, sans navigateur.
+// La compilation Angular séparée vérifie les templates et les liaisons input/output.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
+import ts from 'typescript';
+import '@angular/compiler';
+import * as core from '@angular/core';
+import * as common from '@angular/common';
+import * as forms from '@angular/forms';
+import * as router from '@angular/router';
+
+const root = path.resolve(import.meta.dirname, '..');
+const nativeRequire = createRequire(import.meta.url);
+const externals = { '@angular/core': core, '@angular/common': common, '@angular/forms': forms, '@angular/router': router };
+const cache = new Map();
+// Date fixe pour que les exemples de 2027 restent testables dans les années suivantes.
+class TestDate extends Date {
+  constructor(...args) { super(...(args.length ? args : [2026, 11, 7, 12])); }
+}
+function load(relativePath) {
+  const filename = path.resolve(root, relativePath);
+  if (cache.has(filename)) return cache.get(filename).exports;
+  const module = { exports: {} };
+  cache.set(filename, module);
+  const source = fs.readFileSync(filename, 'utf8');
+  const js = ts.transpileModule(source, { compilerOptions: {
+    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, experimentalDecorators: true
+  }}).outputText;
+  vm.runInNewContext(js, {
+    module, exports: module.exports, Date: TestDate,
+    require(name) {
+      if (name.startsWith('.')) return load(path.resolve(path.dirname(filename), name + '.ts'));
+      return externals[name] ?? nativeRequire(name);
+    }
+  }, { filename });
+  return module.exports;
+}
+
+const { ConferenceList } = load('src/app/Components/conference-list/conference-list.ts');
+const { ConferenceDetails } = load('src/app/Components/conference-details/conference-details.ts');
+const servicePath = 'src/app/services/conference.service.ts';
+const usesServices = fs.existsSync(path.join(root, servicePath));
+const providers = [];
+let ConferenceService;
+let BookingService;
+if (usesServices) {
+  ({ ConferenceService } = load(servicePath));
+  ({ BookingService } = load('src/app/services/booking.service.ts'));
+  providers.push(
+    { provide: ConferenceService, useFactory: () => new ConferenceService() },
+    { provide: BookingService, useFactory: () => new BookingService() }
+  );
+}
+const injector = core.createEnvironmentInjector(providers, core.Injector.NULL);
+const component = core.runInInjectionContext(injector, () => new ConferenceList());
+const details = core.runInInjectionContext(injector, () => new ConferenceDetails());
+
+if (!usesServices) {
+  const original = component.conferencesList()[0];
+  component.conferencesList.set([
+    { ...original, id: 1, title: 'Angular 21 Conference', date: new TestDate(2027, 10, 15) },
+    { ...original, id: 2, title: 'Signals Workshop', date: new TestDate(2027, 10, 30), maxParticipants: 30, nbParticipants: 24 },
+    { ...original, id: 3, title: 'Web Conference', date: new TestDate(2027, 10, 20), maxParticipants: 50, nbParticipants: 50 },
+    { ...original, id: 4, title: 'Angular passée', date: new TestDate(2025, 4, 10) },
+    { ...original, id: 5, title: 'Angular du jour', date: new TestDate(2026, 11, 7) }
+  ]);
+  assert(component.upcomingConferences().some(conf => conf.id === 5), 'Le jour courant doit être inclus');
+  component.conferencesList.update(list => list.filter(conf => conf.id !== 5));
+}
+
+component.searchTerm.set('  aNgUlAr  ');
+assert.deepEqual(Array.from(component.filteredConferences(), conf => conf.id), [1], 'Recherche partielle et insensible à la casse, sans conférence passée');
+component.searchTerm.set('introuvable');
+assert.equal(component.filteredConferences().length, 0);
+component.searchTerm.set('');
+assert.deepEqual(Array.from(component.filteredConferences(), conf => conf.id), [1, 2, 3]);
+
+const low = component.conferencesList().find(conf => conf.id === 2);
+component.selectConference(low);
+component.register(low);
+assert.equal(component.selectedConference().nbParticipants, 25, 'Les détails suivent les changements de la liste');
+for (let i = 0; i < 20; i++) component.register(low);
+assert.equal(component.selectedConference().nbParticipants, 30, 'Un ancien objet sélectionné ne permet pas de dépasser la capacité');
+component.register(component.conferencesList().find(conf => conf.id === 3));
+assert.equal(component.conferencesList().find(conf => conf.id === 3).nbParticipants, 50);
+
+let emitted = null;
+const subscription = details.register.subscribe(conf => emitted = conf);
+const available = component.conferencesList().find(conf => conf.id === 1);
+details.onRegister(available);
+assert.equal(emitted.id, 1, 'Le composant enfant émet la conférence au parent');
+emitted = null;
+details.onRegister(component.selectedConference());
+assert.equal(emitted, null, 'Le composant enfant bloque une conférence complète');
+subscription.unsubscribe();
+
+if (usesServices) {
+  const conferenceService = injector.get(ConferenceService);
+  const bookingService = injector.get(BookingService);
+  assert.equal(bookingService.bookedCount(), 1, 'Les clics répétés sur la même conférence comptent une seule conférence réservée');
+  assert.equal(bookingService.book(9999), false, 'Identifiant inconnu refusé');
+  assert.equal(bookingService.book(3), false, 'Conférence complète refusée');
+  assert.equal(bookingService.book(4), false, 'Conférence passée refusée');
+  assert.equal(bookingService.book(1), true);
+  assert.equal(bookingService.bookedCount(), 2);
+  const secondList = core.runInInjectionContext(injector, () => new ConferenceList());
+  assert.equal(secondList.conferencesList(), conferenceService.conferences(), 'Les composants partagent le catalogue');
+  assert.equal(secondList.conferencesList().find(conf => conf.id === 1).nbParticipants, 76);
+}
+
+injector.destroy();
+console.log('Vérifications réussies : recherche, dates, inscription, capacité, sélection et output' + (usesServices ? ', services partagés et compteur.' : '.'));

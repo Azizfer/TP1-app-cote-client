@@ -1,0 +1,20 @@
+<section class="details-card" id="conference-details" aria-labelledby="details-title" aria-live="polite">
+  <h2 id="details-title">Détails de la conférence</h2>
+  @if (conference(); as conf) {
+    <h3>{{ conf.title }}</h3>
+    <p>{{ conf.description }}</p>
+    <p><strong>Date :</strong> {{ conf.date | date:'dd/MM/yyyy' }}</p>
+    <p><strong>Lieu :</strong> {{ conf.place }}</p>
+    <p><strong>Participants :</strong> {{ conf.nbParticipants }} / {{ conf.maxParticipants }}</p>
+    <p><strong>Places restantes :</strong> {{ remainingPlaces(conf) }}</p>
+    <button type="button" class="btn"
+            [ngClass]="{
+              'btn-available': remainingPlaces(conf) >= 10,
+              'btn-low': remainingPlaces(conf) > 0 && remainingPlaces(conf) < 10,
+              'btn-full': remainingPlaces(conf) === 0
+            }"
+            [disabled]="remainingPlaces(conf) === 0" (click)="onRegister(conf)">S'inscrire</button>
+  } @else {
+    <p>Sélectionnez le titre d'une conférence dans la liste.</p>
+  }
+</section>

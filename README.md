@@ -1,27 +1,33 @@
 # Conferencia
 
-Projet Angular 21 pour le Prosit 1.
+Application Angular 21 de gestion des conférences, réalisée progressivement pour les Prosits.
 
-## Demarrage
+## Démarrage
 
-Dans ce dossier :
+Node.js 24 et npm sont nécessaires. Depuis le dossier du projet :
 
 ```powershell
-npm install
+npm ci
 npm start
 ```
 
-Ouvrir http://localhost:4200 apres le demarrage du serveur.
+Ouvrir http://localhost:4200.
 
-## Premiere etape
+## Prosits 1 et 2
 
-Les six composants standalone se trouvent dans src/app/Components :
-header, navbar, user-profile, friend-list, notifications et footer.
-Chaque composant contient un fichier TypeScript, un template HTML et un fichier CSS.
-Le header, la navbar, la liste des amis et les notifications sont integres dans app.html. Les noms des amis sont modifiables avec ngModel. Les notifications peuvent etre affichees, masquees et supprimees. Le profil utilisateur, le footer et la liste des conferences restent a completer.
+- Composants indépendants : header, navbar, profil, amis, notifications et footer.
+- Profil modifiable avec signal() ; noms des amis modifiables avec ngModel.
+- Notifications affichables, masquables et supprimables.
+- Conférences à venir (jour courant inclus), recherche par titre sans distinction de casse.
+- @for, @if et messages pour les listes vides ; pipes uppercase et date.
+- Inscription : +1 participant par clic, capacité maximale protégée et couleurs via ngClass.
+- Sélection d'une conférence : input() transmet ses données au composant ConferenceDetails ; output() remonte la demande d'inscription au parent.
 
-## Verification
+Les données sont des exemples en mémoire : elles sont réinitialisées au rechargement.
+
+## Vérification
 
 ```powershell
 npm run build
+npm run verify
 ```

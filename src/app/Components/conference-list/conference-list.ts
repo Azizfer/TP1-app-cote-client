@@ -1,16 +1,18 @@
-import { Component } from '@angular/core';
-import { DatePipe, UpperCasePipe, NgClass } from '@angular/common';
+import { Component, computed, signal } from '@angular/core';
+import { DatePipe, NgClass, UpperCasePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Conference } from '../../Models/conference';
+import { ConferenceDetails } from '../conference-details/conference-details';
 
 @Component({
   selector: 'app-conference-list',
   standalone: true,
-  imports: [DatePipe, UpperCasePipe, NgClass],
+  imports: [DatePipe, UpperCasePipe, NgClass, FormsModule, ConferenceDetails],
   templateUrl: './conference-list.html',
   styleUrl: './conference-list.css'
 })
 export class ConferenceList {
-  conferencesList: Conference[] = [
+  readonly conferencesList = signal<Conference[]>([
     {
       id: 1,
       title: 'Angular 21 Conference',
@@ -47,16 +49,40 @@ export class ConferenceList {
       maxParticipants: 80,
       nbParticipants: 80
     }
-  ];
+  ]);
+  readonly searchTerm = signal('');
+  readonly selectedId = signal<number | null>(null);
 
-  register(conference: Conference): void {
-    if (conference.nbParticipants < conference.maxParticipants) {
-      conference.nbParticipants += 1;
-    }
-  }
-  get upcomingConferences(): Conference[] {
+  readonly upcomingConferences = computed(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    return this.conferencesList.filter(conference => conference.date >= today);
+    return this.conferencesList().filter(conference => conference.date >= today);
+  });
+
+  readonly filteredConferences = computed(() => {
+    const term = this.searchTerm().trim().toLocaleLowerCase('fr');
+    return this.upcomingConferences().filter(conference =>
+      conference.title.toLocaleLowerCase('fr').includes(term)
+    );
+  });
+
+  readonly selectedConference = computed(() =>
+    this.conferencesList().find(conference => conference.id === this.selectedId()) ?? null
+  );
+
+  remainingPlaces(conference: Conference): number {
+    return Math.max(0, conference.maxParticipants - conference.nbParticipants);
+  }
+
+  selectConference(conference: Conference): void {
+    this.selectedId.set(conference.id);
+  }
+
+  register(conference: Conference): void {
+    this.conferencesList.update(list => list.map(item =>
+      item.id === conference.id && item.nbParticipants < item.maxParticipants
+        ? { ...item, nbParticipants: item.nbParticipants + 1 }
+        : item
+    ));
   }
 }
