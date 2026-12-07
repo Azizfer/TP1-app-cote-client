@@ -1,0 +1,24 @@
+<section class="page-card" aria-labelledby="registration-title">
+  <h2 id="registration-title">Inscription à la conférence</h2>
+  @if (conference(); as conf) {
+    <!-- Le catalogue fournit le titre officiel ; une modification d'URL ne le change pas. -->
+    <h3>{{ conf.title }}</h3>
+    <p>{{ conf.description }}</p>
+    <p><strong>Lieu :</strong> {{ conf.place }}</p>
+    <p><strong>Places restantes :</strong> {{ remainingPlaces(conf) }}</p>
+    @if (!isUpcoming()) {
+      <p role="status">Cette conférence est déjà passée.</p>
+    } @else if (remainingPlaces(conf) === 0) {
+      <p role="status">Cette conférence est complète.</p>
+    }
+    <button class="action-link" type="button"
+            [disabled]="confirmed() || !isUpcoming() || remainingPlaces(conf) === 0"
+            (click)="confirm()">Confirmer l'inscription</button>
+  } @else {
+    <p role="status">Cette conférence est introuvable.</p>
+  }
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  <p><a routerLink="/conferences">Retour aux conférences</a></p>
+</section>

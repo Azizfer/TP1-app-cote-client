@@ -42,4 +42,6 @@
 
   <!-- Input : la conférence descend vers l'enfant. Output : l'inscription remonte. -->
   <app-conference-details [conference]="selectedConference()" (register)="register($event)"></app-conference-details>
+  <!-- La confirmation de la route enfant s’affiche sous la liste. -->
+  <router-outlet></router-outlet>
 </section>

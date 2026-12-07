@@ -7,3 +7,30 @@ body {
 
 button, input { font: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+
+
+.page-card {
+  max-width: 900px;
+  margin: 24px auto;
+  padding: 24px;
+  border-left: 5px solid #2f6fb4;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgb(0 0 0 / 8%);
+  overflow-wrap: anywhere;
+}
+
+.page-card h2 { margin-top: 0; color: #173b67; }
+.action-link {
+  display: inline-block;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: #1d4ed8;
+  color: white;
+  font: inherit;
+  font-weight: bold;
+  text-decoration: none;
+  cursor: pointer;
+}
+.action-link:disabled { background: #6b7280; cursor: not-allowed; }

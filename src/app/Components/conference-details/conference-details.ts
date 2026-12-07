@@ -1,11 +1,12 @@
 import { Component, input, output } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Conference } from '../../Models/conference';
 
 @Component({
   selector: 'app-conference-details',
   standalone: true,
-  imports: [DatePipe, NgClass],
+  imports: [DatePipe, NgClass, RouterLink],
   templateUrl: './conference-details.html',
   styleUrl: './conference-details.css'
 })

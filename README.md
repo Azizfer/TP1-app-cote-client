@@ -41,3 +41,23 @@ npm run verify
 - Les données et les détails se mettent à jour grâce aux signals et à computed().
 
 Chaque clic ajoute un participant conformément au Prosit 1. Le compteur de la navbar compte les conférences distinctes, pas le nombre de clics.
+
+
+## Routage
+
+Le header, la navbar et le footer sont communs. Le contenu central dépend de la route active :
+
+| Adresse | Écran |
+| --- | --- |
+| /accueil | Accueil et accès aux conférences |
+| /profil | Profil avec signals |
+| /amis | Liste des amis avec ngModel |
+| /notifications | Notifications interactives |
+| /conferences | Recherche, liste et détails |
+| /inscription/:id/:title | Confirmation sur une nouvelle page |
+| /conferences/inscription/:id/:title | Confirmation dans la route enfant, sous la liste |
+| Toute autre adresse | Page 404 |
+
+routerLink et routerLinkActive remplacent les liens d'ancrage. withComponentInputBinding() transmet les paramètres aux input() de la confirmation. Le catalogue est toujours la référence pour le titre affiché et la capacité : une URL incorrecte ou une conférence complète/passée ne permet pas de réserver.
+
+La confirmation ajoute une seule place puis redirige vers /conferences. Une inscription immédiate reste possible depuis la liste ou les détails. Les deux chemins de confirmation ne réservent rien avant le clic sur Confirmer.

@@ -14,6 +14,13 @@
               'btn-full': remainingPlaces(conf) === 0
             }"
             [disabled]="remainingPlaces(conf) === 0" (click)="onRegister(conf)">S'inscrire</button>
+
+    @if (remainingPlaces(conf) > 0) {
+      <div class="registration-links">
+        <a [routerLink]="['/inscription', conf.id, conf.title]">Confirmer sur une nouvelle page</a>
+        <a [routerLink]="['/conferences/inscription', conf.id, conf.title]">Confirmer sous la liste</a>
+      </div>
+    }
   } @else {
     <p>Sélectionnez le titre d'une conférence dans la liste.</p>
   }

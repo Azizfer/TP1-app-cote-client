@@ -111,5 +111,48 @@ if (usesServices) {
   assert.equal(secondList.conferencesList().find(conf => conf.id === 1).nbParticipants, 76);
 }
 
+const registrationPath = 'src/app/Components/inscription-conference/inscription-conference.ts';
+const usesRouting = fs.existsSync(path.join(root, registrationPath));
+if (usesRouting) {
+  const { routes } = load('src/app/app.routes.ts');
+  assert.equal(routes[0].redirectTo, 'accueil');
+  assert.equal(routes.at(-1).path, '**');
+  assert(routes.find(route => route.path === 'conferences').children.some(route => route.path === 'inscription/:id/:title'));
+  assert(routes.some(route => route.path === 'inscription/:id/:title'));
+
+  const { InscriptionConference } = load(registrationPath);
+  const navigations = [];
+  const routingInjector = core.createEnvironmentInjector([
+    { provide: router.Router, useValue: { navigate: async commands => { navigations.push(commands); return true; } } }
+  ], injector);
+  const makeConfirmation = id => {
+    const instance = core.runInInjectionContext(routingInjector, () => new InscriptionConference());
+    // Simulation des valeurs livrées aux input() par le routeur.
+    instance.id = core.signal(id);
+    instance.title = core.signal('Titre reçu par URL');
+    return instance;
+  };
+  const invalid = makeConfirmation('invalide');
+  await invalid.confirm();
+  assert.equal(invalid.conference(), null);
+  assert(invalid.error());
+  const full = makeConfirmation('3');
+  await full.confirm();
+  assert(full.error());
+  const past = makeConfirmation('4');
+  await past.confirm();
+  assert(past.error());
+  assert.equal(navigations.length, 0);
+  const valid = makeConfirmation('1');
+  const before = injector.get(ConferenceService).getById(1).nbParticipants;
+  await valid.confirm();
+  await valid.confirm();
+  assert.equal(injector.get(ConferenceService).getById(1).nbParticipants, before + 1, 'Une confirmation ne réserve qu’une fois');
+  assert.equal(navigations.length, 1);
+  assert.equal(navigations[0][0], '/conferences');
+  routingInjector.destroy();
+}
+
 injector.destroy();
 console.log('Vérifications réussies : recherche, dates, inscription, capacité, sélection et output' + (usesServices ? ', services partagés et compteur.' : '.'));
+if (usesRouting) console.log('Routage vérifié : routes statiques/enfant/404, confirmation valide ou refusée, redirection et protection du double clic.');
