@@ -31,3 +31,13 @@ Les données sont des exemples en mémoire : elles sont réinitialisées au rech
 npm run build
 npm run verify
 ```
+
+
+## Prosit 3
+
+- ConferenceService centralise le catalogue, la recherche et le contrôle de capacité.
+- BookingService réserve une place et partage le nombre de conférences distinctes réservées avec la navbar.
+- inject() et providedIn: 'root' assurent le partage d'une même instance entre les composants.
+- Les données et les détails se mettent à jour grâce aux signals et à computed().
+
+Chaque clic ajoute un participant conformément au Prosit 1. Le compteur de la navbar compte les conférences distinctes, pas le nombre de clics.

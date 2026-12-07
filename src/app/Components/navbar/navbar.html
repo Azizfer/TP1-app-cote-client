@@ -10,7 +10,7 @@
   <a href="#conferences"
      [class.active]="activeSection === 'conferences'"
      [attr.aria-current]="activeSection === 'conferences' ? 'location' : null"
-     (click)="activeSection = 'conferences'">Conférences</a>
+     (click)="activeSection = 'conferences'">Conférences ({{ bookedCount() }})</a>
   <a href="#amis"
      [class.active]="activeSection === 'amis'"
      [attr.aria-current]="activeSection === 'amis' ? 'location' : null"
