@@ -1,5 +1,9 @@
 <section id="conferences" aria-labelledby="conferences-title">
   <h2 id="conferences-title">Liste des conférences à venir</h2>
+  <p><a class="action-link" routerLink="/conferences/ajouter">Ajouter une conférence</a></p>
+  @if (addedConference(); as added) {
+    <p class="success" role="status">La conférence « {{ added.title }} » a été ajoutée.</p>
+  }
   <p>Cliquez sur le titre d'une conférence pour afficher ses détails.</p>
 
   @if (conferencesList().length === 0) {

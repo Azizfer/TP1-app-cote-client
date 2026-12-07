@@ -7,3 +7,6 @@ export interface Conference {
   maxParticipants: number;
   nbParticipants: number;
 }
+
+// L'identifiant et le nombre initial de participants sont attribués par le service.
+export type NewConference = Omit<Conference, 'id' | 'nbParticipants'>;

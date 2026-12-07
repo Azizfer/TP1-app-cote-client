@@ -13,6 +13,12 @@ export const routes: Routes = [
   { path: 'profil', component: UserProfile, title: 'Profil — Conferencia' },
   { path: 'amis', component: FriendList, title: 'Amis — Conferencia' },
   { path: 'notifications', component: Notifications, title: 'Notifications — Conferencia' },
+
+  {
+    path: 'conferences/ajouter',
+    loadComponent: () => import('./Components/add-conference/add-conference').then(module => module.AddConference),
+    title: 'Ajouter une conférence — Conferencia'
+  },
   {
     path: 'conferences', component: ConferenceList, title: 'Conférences — Conferencia',
     children: [

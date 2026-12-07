@@ -96,3 +96,6 @@ p:last-child {
 .empty {
   color: #9f2929;
 }
+
+
+.success { color: #166534; font-weight: bold; }

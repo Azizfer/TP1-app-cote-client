@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { Conference } from '../Models/conference';
+import { Conference, NewConference } from '../Models/conference';
+import { isUpcomingDate, validCapacity, validText } from '../Models/conference-validation';
 
 @Injectable({ providedIn: 'root' })
 export class ConferenceService {
@@ -46,6 +47,28 @@ export class ConferenceService {
     this.conferences().filter(conference => this.isUpcoming(conference))
   );
 
+
+  addConference(draft: NewConference): Conference | null {
+    if (!validText(draft.title, 3, 100) || !validText(draft.description, 10, 1000)
+        || !validText(draft.place, 2, 100) || !validCapacity(draft.maxParticipants)
+        || !isUpcomingDate(draft.date)) {
+      return null;
+    }
+    const id = this.conferences().reduce((max, item) => Math.max(max, item.id), 0) + 1;
+    if (!Number.isSafeInteger(id)) return null;
+    const conference: Conference = {
+      id,
+      title: draft.title.trim(),
+      description: draft.description.trim(),
+      date: new Date(draft.date.getTime()),
+      place: draft.place.trim(),
+      maxParticipants: draft.maxParticipants,
+      nbParticipants: 0
+    };
+    this.conferencesList.update(list => [...list, conference]);
+    return conference;
+  }
+
   searchByTitle(term: string): Conference[] {
     const text = term.trim().toLocaleLowerCase('fr');
     return this.upcomingConferences().filter(conference =>
@@ -70,8 +93,6 @@ export class ConferenceService {
   }
 
   private isUpcoming(conference: Conference): boolean {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return conference.date >= today;
+    return isUpcomingDate(conference.date);
   }
 }

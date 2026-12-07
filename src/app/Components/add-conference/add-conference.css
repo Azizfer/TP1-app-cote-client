@@ -1,0 +1,10 @@
+.field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; min-width: 0; }
+.field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 20px; }
+label { font-weight: bold; color: #173b67; }
+input, textarea { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #94a3b8; border-radius: 8px; font: inherit; background: white; }
+textarea { resize: vertical; }
+input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #b91c1c; }
+small { color: #475569; }
+.field-error { margin: 0; color: #b91c1c; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; margin-top: 24px; }
+a { color: #1a3a63; }

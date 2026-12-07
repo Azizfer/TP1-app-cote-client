@@ -153,6 +153,68 @@ if (usesRouting) {
   routingInjector.destroy();
 }
 
+const creationPath = 'src/app/Components/add-conference/add-conference.ts';
+const usesCreation = fs.existsSync(path.join(root, creationPath));
+if (usesCreation) {
+  const { routes } = load('src/app/app.routes.ts');
+  const creationRoute = routes.find(route => route.path === 'conferences/ajouter');
+  assert.equal(typeof creationRoute.loadComponent, 'function', 'La création utilise une route lazy');
+  assert.equal(creationRoute.component, undefined, 'Aucune référence eager au formulaire dans la route');
+  const AddConference = await creationRoute.loadComponent();
+  const service = injector.get(ConferenceService);
+  const originalCount = service.conferences().length;
+  const draft = { title: '  Nouvelle conférence  ', description: 'Une description de conférence valide.', date: new TestDate(2027, 11, 7), place: '  Tunis  ', maxParticipants: 12 };
+  for (const invalidDraft of [
+    { ...draft, title: '   ' },
+    { ...draft, description: 'court' },
+    { ...draft, place: ' ' },
+    { ...draft, date: new TestDate(2025, 1, 1) },
+    { ...draft, date: new TestDate(NaN) },
+    { ...draft, maxParticipants: 0 },
+    { ...draft, maxParticipants: -1 },
+    { ...draft, maxParticipants: 1.5 }
+  ]) assert.equal(service.addConference(invalidDraft), null, 'Données invalides refusées par le service');
+  assert.equal(service.conferences().length, originalCount);
+  const created = service.addConference(draft);
+  assert(created);
+  assert.equal(created.title, 'Nouvelle conférence');
+  assert.equal(created.place, 'Tunis');
+  assert.equal(created.nbParticipants, 0);
+  assert(service.searchByTitle('NOUVELLE').some(conf => conf.id === created.id));
+  const second = service.addConference({ ...draft, date: new TestDate(2026, 11, 7) });
+  assert(second, 'Une création pour le jour courant est acceptée');
+  assert.notEqual(second.id, created.id, 'Identifiants uniques');
+  assert.equal(service.conferences().length, originalCount + 2);
+  const { parseLocalDate } = load('src/app/Models/conference-validation.ts');
+  assert.equal(parseLocalDate('2027-02-30'), null, 'Jour inexistant refusé');
+  assert.equal(parseLocalDate('2027-13-01'), null);
+  assert.equal(parseLocalDate('2028-02-29').getDate(), 29, 'Année bissextile acceptée');
+
+  const navigations = [];
+  const formInjector = core.createEnvironmentInjector([
+    { provide: router.Router, useValue: { navigate: async (commands, extras) => { navigations.push({ commands, extras }); return true; } } }
+  ], injector);
+  const formComponent = core.runInInjectionContext(formInjector, () => new AddConference());
+  assert.equal(formComponent.form.invalid, true);
+  await formComponent.add();
+  assert.equal(navigations.length, 0);
+  assert.equal(service.conferences().length, originalCount + 2);
+  const formValue = { title: 'Création depuis le formulaire', description: 'Une conférence ajoutée par le formulaire.', date: '2027-12-07', place: 'Ariana', maxParticipants: 20 };
+  formComponent.form.setValue({ ...formValue, date: '2027-02-30', maxParticipants: 1.5 });
+  assert(formComponent.form.controls.date.invalid);
+  assert(formComponent.form.controls.maxParticipants.invalid);
+  formComponent.form.setValue(formValue);
+  assert.equal(formComponent.form.valid, true);
+  await formComponent.add();
+  await formComponent.add();
+  assert.equal(service.conferences().length, originalCount + 3, 'Un double clic ne crée pas de doublon');
+  assert.equal(navigations.length, 1);
+  assert.equal(navigations[0].commands[0], '/conferences');
+  assert(service.getById(navigations[0].extras.queryParams.added));
+  formInjector.destroy();
+}
+
 injector.destroy();
 console.log('Vérifications réussies : recherche, dates, inscription, capacité, sélection et output' + (usesServices ? ', services partagés et compteur.' : '.'));
 if (usesRouting) console.log('Routage vérifié : routes statiques/enfant/404, confirmation valide ou refusée, redirection et protection du double clic.');
+if (usesCreation) console.log('Création vérifiée : lazy loading, champs obligatoires, dates, capacité, ajout réactif, identifiants uniques, redirection et double clic.');

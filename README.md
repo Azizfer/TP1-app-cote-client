@@ -61,3 +61,12 @@ Le header, la navbar et le footer sont communs. Le contenu central dépend de la
 routerLink et routerLinkActive remplacent les liens d'ancrage. withComponentInputBinding() transmet les paramètres aux input() de la confirmation. Le catalogue est toujours la référence pour le titre affiché et la capacité : une URL incorrecte ou une conférence complète/passée ne permet pas de réserver.
 
 La confirmation ajoute une seule place puis redirige vers /conferences. Une inscription immédiate reste possible depuis la liste ou les détails. Les deux chemins de confirmation ne réservent rien avant le clic sur Confirmer.
+
+
+## Ajouter une conférence
+
+Depuis la liste, le lien Ajouter une conférence ouvre /conferences/ajouter. La route utilise loadComponent() et un import dynamique : le formulaire n'est chargé qu'à l'ouverture de cette page.
+
+Le formulaire réactif contrôle le titre (3 à 100 caractères), la description (10 à 1 000), le lieu (2 à 100), la date (aujourd'hui ou après) et une capacité entière strictement positive. Les espaces seuls sont refusés. Les messages apparaissent après interaction ; Ajouter reste désactivé tant que les données sont invalides.
+
+ConferenceService vérifie aussi les données, génère un identifiant unique et initialise nbParticipants à 0. Un ajout valide redirige vers la liste, affiche une confirmation et rend la conférence immédiatement disponible pour la recherche, les détails et l'inscription. Les données restent en mémoire et se réinitialisent au rechargement.
